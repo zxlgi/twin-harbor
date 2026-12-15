@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Harbor — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(1200px 700px at 50% 0%, #2c3468 0%, #141a38 60%, #0c1026 100%);
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #f3ead8;
+    padding: 18px;
+  }
+  #stage { width: min(1280px, 100%); }
+  header {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 12px 18px; margin-bottom: 12px;
+    background: rgba(20, 24, 52, 0.72); border: 1px solid rgba(255, 217, 138, 0.35);
+    border-radius: 16px;
+  }
+  h1 { font-size: 30px; letter-spacing: 0.5px; }
+  h1 .lamp { color: #f2a541; }
+  .sub { font-size: 13px; color: #c9c4e8; margin-top: 2px; }
+  .stat { text-align: center; min-width: 92px; }
+  .stat .num { font-size: 30px; font-weight: 800; line-height: 1; }
+  .stat .cap { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #a9a3d4; margin-top: 4px; }
+  #remainingNum { color: #ffd98a; }
+  #timerWrap { flex: 1 1 180px; }
+  #timerBarOuter { height: 12px; border-radius: 6px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #timerBar { height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #7fb069, #f2d16b); transition: width 0.25s linear; }
+  #timerBar.low { background: linear-gradient(90deg, #d1495b, #e4572e); }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px;
+    border: 1px solid rgba(255, 217, 138, 0.5); background: #2c3468; color: #f3ead8;
+    padding: 9px 16px;
+  }
+  button:hover { background: #3a4484; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .panel { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid rgba(255,217,138,0.4); box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+  .panel canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .tag {
+    position: absolute; top: 10px; left: 10px; padding: 4px 12px; border-radius: 999px;
+    background: rgba(12, 16, 38, 0.72); font-size: 13px; font-weight: 700; letter-spacing: 1px;
+  }
+  #message {
+    min-height: 30px; text-align: center; font-size: 19px; font-weight: 700; padding: 10px 8px 2px;
+    color: #ffd98a;
+  }
+  footer { text-align: center; color: #a9a3d4; font-size: 14px; padding: 6px 0 2px; }
+  kbd { background: rgba(255,255,255,0.14); border-radius: 5px; padding: 1px 7px; font-family: inherit; }
+  #overlay {
+    position: fixed; inset: 0; display: none; place-items: center;
+    background: rgba(10, 13, 32, 0.68); z-index: 5;
+  }
+  #overlay.show { display: grid; }
+  .card {
+    background: linear-gradient(160deg, #232a58, #171d40); border: 1px solid rgba(255,217,138,0.5);
+    border-radius: 20px; padding: 36px 44px; text-align: center; max-width: 560px; margin: 16px;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.6);
+  }
+  .card h2 { font-size: 38px; margin-bottom: 10px; }
+  .card p { color: #d8d3f2; font-size: 17px; line-height: 1.55; margin-bottom: 18px; }
+  .card button { font-size: 18px; padding: 12px 28px; background: #e4572e; border-color: #f2a541; }
+  .card button:hover { background: #f06a3d; }
+  #dots { display: flex; gap: 7px; justify-content: center; padding-top: 4px; }
+  #dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ffd98a; }
+  #dots span.got { background: #7fb069; border-color: #7fb069; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div>
+      <h1><span class="lamp">✦</span> Twin Harbor</h1>
+      <div class="sub" id="levelName">Spot the difference</div>
+    </div>
+    <div class="stat"><div class="num" id="foundNum">0/7</div><div class="cap">Found</div></div>
+    <div class="stat"><div class="num" id="remainingNum">7</div><div class="cap">Still hiding</div></div>
+    <div id="timerWrap">
+      <div class="stat" style="text-align:left"><div class="num" id="timerNum" style="font-size:24px">2:30</div></div>
+      <div id="timerBarOuter"><div id="timerBar"></div></div>
+    </div>
+    <div class="stat"><div class="num" id="scoreNum">0</div><div class="cap">Score</div></div>
+    <button id="hintBtn" type="button">💡 Hint (H)</button>
+    <button id="pauseBtn" type="button">Pause</button>
+    <button id="restartBtn" type="button">Restart</button>
+  </header>
+
+  <div id="panels">
+    <div class="panel"><span class="tag">HARBOR A</span><canvas id="leftCanvas" width="1000" height="760"></canvas></div>
+    <div class="panel"><span class="tag">HARBOR B</span><canvas id="rightCanvas" width="1000" height="760"></canvas></div>
+  </div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="message">Two harbors, almost twins. Click anything that differs — in either picture.</div>
+  <footer>Mouse: click a difference &nbsp;·&nbsp; Keyboard: <kbd>←↑↓→</kbd> move the ring, <kbd>Enter</kbd> guess, <kbd>H</kbd> hint, <kbd>P</kbd> pause &nbsp;·&nbsp; A wrong click costs 5 seconds.</footer>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h2 id="overlayTitle">Twin Harbor</h2>
+    <p id="overlayText"></p>
+    <button id="overlayBtn" type="button">Start</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
